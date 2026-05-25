@@ -2,40 +2,113 @@ import { getIO } from "./socket.server.js";
 import { TaskModel } from "../db/models/task.model.js";
 import { WorkspaceModel } from "../db/models/workspace.model.js";
 
+let isInitialized = false;
+
 export function initChangeStreams() {
+
+  // prevent duplicate change streams
+  if (isInitialized) {
+    console.log("[socket] change streams already initialized");
+    return;
+  }
+
+  isInitialized = true;
+
   console.log("[socket] initializing change streams...");
 
-  const changeStream = TaskModel.watch([], { // watch -> watch any db change in the steam []-> we want everything 
-        fullDocument:"updateLookup", // update lookup means give me fullupdated document 
+  const changeStream = TaskModel.watch([], {
+    fullDocument: "updateLookup",
   });
-changeStream.on("change", async (change) => {
-  try {
-    const fullDoc = change.fullDocument;
 
-    if (!fullDoc) return;
+  /* =================================
+     CHANGE EVENT
+  ================================= */
 
-    const workspaceId = fullDoc.workspaceId;
+  changeStream.on("change", async (change) => {
+    try {
 
-    // 🔥 fetch workspace to get slug
-    const workspace = await WorkspaceModel.findById(workspaceId).select("slug");
+      const fullDoc = change.fullDocument;
 
-    if (!workspace) return;
+      if (!fullDoc) {
+        return;
+      }
 
-    const slug = workspace.slug;
+      const workspaceId = fullDoc.workspaceId;
 
-    const room = `workspace:${slug}`;
+      if (!workspaceId) {
+        return;
+      }
 
-    console.log("[socket] DB change → emitting to:", room);
+      /* =================================
+         FETCH WORKSPACE SLUG
+      ================================= */
 
-    const io = getIO();
+      const workspace = await WorkspaceModel
+        .findById(workspaceId)
+        .select("slug");
 
-    io.to(room).emit("TASK_CHANGED", {
-      workspaceSlug: slug,
-      type: "TASK_CHANGED",
-    });
+      if (!workspace) {
+        console.log(
+          "[socket] workspace not found for task change"
+        );
+        return;
+      }
 
-  } catch (err) {
-    console.error("[socket] change stream error:", err);
-  }
-});
+      const slug = workspace.slug;
+
+      const room = `workspace:${slug}`;
+
+      console.log(
+        `[socket] DB change → emitting TASK_CHANGED to ${room}`
+      );
+
+      const io = getIO();
+
+      io.to(room).emit("TASK_CHANGED", {
+        workspaceSlug: slug,
+        type: "TASK_CHANGED",
+      });
+
+    } catch (err) {
+      console.error(
+        "[socket] change stream error:",
+        err
+      );
+    }
+  });
+
+  /* =================================
+     ERROR HANDLING
+  ================================= */
+
+  changeStream.on("error", (err) => {
+    console.error(
+      "[socket] change stream connection error:",
+      err
+    );
+  });
+
+  /* =================================
+     CLOSE HANDLING
+  ================================= */
+
+  changeStream.on("close", () => {
+    console.warn(
+      "[socket] change stream closed"
+    );
+
+    isInitialized = false;
+  });
+
+  /* =================================
+     END HANDLING
+  ================================= */
+
+  changeStream.on("end", () => {
+    console.warn(
+      "[socket] change stream ended"
+    );
+
+    isInitialized = false;
+  });
 }

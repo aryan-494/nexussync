@@ -11,6 +11,8 @@ import {
   getUsersInWorkspace,
 } from "./presence.js";
 
+import { WorkspaceModel } from "../db/models/workspace.model.js";
+
 let io: IOServer | null = null;
 
 /* =================================
@@ -18,9 +20,13 @@ let io: IOServer | null = null;
 ================================= */
 
 const connectionLimiter = new RateLimiterMemory({
-  points: 20,     // max 20 connections
-  duration: 60,   // per 60 seconds
+  points: 20,
+  duration: 60,
 });
+
+/* =================================
+   INIT SOCKET SERVER
+================================= */
 
 export function initSocketServer(server: HttpServer) {
   io = new IOServer(server, {
@@ -28,12 +34,17 @@ export function initSocketServer(server: HttpServer) {
       origin: process.env.FRONTEND_URL,
       credentials: true,
     },
+
+    transports: ["websocket"],
+
+    pingTimeout: 20000,
+    pingInterval: 25000,
   });
 
   console.log("[socket] server initialized");
 
   /* =================================
-     SOCKET RATE LIMITING (IMPORTANT)
+     SOCKET RATE LIMITING
   ================================= */
 
   io.use(async (socket, next) => {
@@ -44,7 +55,11 @@ export function initSocketServer(server: HttpServer) {
 
       next();
     } catch {
-      console.log("❌ Socket rate limit hit:", socket.handshake.address);
+      console.log(
+        "❌ Socket rate limit hit:",
+        socket.handshake.address
+      );
+
       next(new Error("Too many connections"));
     }
   });
@@ -66,8 +81,11 @@ export function initSocketServer(server: HttpServer) {
   ================================= */
 
   io.on("connection", (socket) => {
-
     console.log(`[socket] client connected: ${socket.id}`);
+
+    socket.on("error", (err) => {
+      console.error("[socket] error:", err);
+    });
 
     // track workspaces per socket
     (socket as any).joinedWorkspaces = new Set<string>();
@@ -76,74 +94,165 @@ export function initSocketServer(server: HttpServer) {
        JOIN WORKSPACE
     =============================== */
 
-    socket.on("JOIN_WORKSPACE", async (workspaceSlug: string) => {
+    socket.on(
+      "JOIN_WORKSPACE",
+      async (workspaceSlug: string) => {
+        try {
+          const userId = (socket as any).user?.id;
 
-      const room = `workspace:${workspaceSlug}`;
-      socket.join(room);
+          if (!userId) {
+            console.log("[socket] missing userId");
+            return;
+          }
 
-      const userId = (socket as any).user?.id;
+          const joined =
+            (socket as any).joinedWorkspaces;
 
-      console.log(`[socket] user ${userId} joined ${room}`);
+          // prevent duplicate joins
+          if (joined.has(workspaceSlug)) {
+            return;
+          }
 
-      (socket as any).joinedWorkspaces.add(workspaceSlug);
+          /* ===============================
+             VERIFY WORKSPACE ACCESS
+          =============================== */
 
-      await addUserToWorkspace(workspaceSlug, userId);
+          const workspace =
+            await WorkspaceModel.findOne({
+              slug: workspaceSlug,
+            }).select("_id");
 
-      const users = await getUsersInWorkspace(workspaceSlug);
+          if (!workspace) {
+            console.log(
+              `[socket] workspace not found: ${workspaceSlug}`
+            );
+            return;
+          }
 
-      console.log("[presence] users in", workspaceSlug, users);
+          const room = `workspace:${workspaceSlug}`;
 
-      io?.to(room).emit("PRESENCE_UPDATE", {
-        workspaceSlug,
-        users,
-      });
-    });
+          socket.join(room);
+
+          joined.add(workspaceSlug);
+
+          console.log(
+            `[socket] user ${userId} joined ${room}`
+          );
+
+          /* ===============================
+             PRESENCE
+          =============================== */
+
+          await addUserToWorkspace(
+            workspaceSlug,
+            userId
+          );
+
+          const users =
+            await getUsersInWorkspace(workspaceSlug);
+
+          console.log(
+            "[presence] users in",
+            workspaceSlug,
+            users
+          );
+
+          io?.to(room).emit("PRESENCE_UPDATE", {
+            workspaceSlug,
+            users,
+          });
+
+        } catch (err) {
+          console.error(
+            "[socket] JOIN_WORKSPACE error:",
+            err
+          );
+        }
+      }
+    );
 
     /* ===============================
        TEST EVENT (DEBUG)
     =============================== */
 
-    socket.on("TEST_EVENT", (workspaceSlug: string) => {
-      const room = `workspace:${workspaceSlug}`;
+    socket.on(
+      "TEST_EVENT",
+      (workspaceSlug: string) => {
+        try {
+          const room = `workspace:${workspaceSlug}`;
 
-      console.log("[socket] test emit to:", room);
+          console.log(
+            "[socket] test emit to:",
+            room
+          );
 
-      io?.to(room).emit("TASK_CHANGED", {
-        workspaceSlug,
-        type: "TASK_CHANGED",
-      });
-    });
+          io?.to(room).emit("TASK_CHANGED", {
+            workspaceSlug,
+            type: "TASK_CHANGED",
+          });
+
+        } catch (err) {
+          console.error(
+            "[socket] TEST_EVENT error:",
+            err
+          );
+        }
+      }
+    );
 
     /* ===============================
        DISCONNECT
     =============================== */
 
-    socket.on("disconnect", async () => {
+    socket.on("disconnect", async (reason) => {
+      try {
+        const userId = (socket as any).user?.id;
 
-      const userId = (socket as any).user?.id;
-      const workspaces = (socket as any).joinedWorkspaces || [];
+        const workspaces =
+          (socket as any).joinedWorkspaces || [];
 
-      for (const workspaceSlug of workspaces) {
+        for (const workspaceSlug of workspaces) {
 
-        await removeUserFromWorkspace(workspaceSlug, userId);
+          await removeUserFromWorkspace(
+            workspaceSlug,
+            userId
+          );
 
-        const users = await getUsersInWorkspace(workspaceSlug);
+          const users =
+            await getUsersInWorkspace(workspaceSlug);
 
-        io?.to(`workspace:${workspaceSlug}`).emit("PRESENCE_UPDATE", {
-          workspaceSlug,
-          users,
-        });
+          io?.to(
+            `workspace:${workspaceSlug}`
+          ).emit("PRESENCE_UPDATE", {
+            workspaceSlug,
+            users,
+          });
+        }
+
+        console.log(
+          `[socket] client disconnected: ${socket.id} reason=${reason}`
+        );
+
+      } catch (err) {
+        console.error(
+          "[socket] disconnect error:",
+          err
+        );
       }
-
-      console.log(`[socket] client disconnected: ${socket.id}`);
     });
-
   });
 }
 
+/* =================================
+   GET IO INSTANCE
+================================= */
+
 export function getIO(): IOServer {
   if (!io) {
-    throw new Error("Socket.io not initialized");
+    throw new Error(
+      "Socket.io not initialized"
+    );
   }
+
   return io;
 }
