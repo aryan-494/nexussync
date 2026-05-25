@@ -27,8 +27,8 @@ jobs:
         with:
           version: 9
 
-      - name: Install dependencies
-        run: pnpm install
+      - - name: Install dependencies
+  run: pnpm install --no-optional
 
       - name: Run TypeScript checks
         run: pnpm exec tsc --noEmit
