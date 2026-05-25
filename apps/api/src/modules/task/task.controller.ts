@@ -202,29 +202,39 @@ export async function deleteTaskController(
   next: NextFunction
 ) {
   try {
-    const { user, workspace, role } = requireFullContext(req);
+
+    const { user, workspace, role } =
+      requireFullContext(req);
 
     // ✅ Ensure strict string
     const id = req.params.id as string;
 
     if (!id) {
-      throw new HttpError("Task ID is required", 400, "INVALID_TASK_ID");
+      throw new HttpError(
+        "Task ID is required",
+        400,
+        "INVALID_TASK_ID"
+      );
     }
 
-    const { opId } = req.body;
+    // ✅ SAFE BODY ACCESS
+    const { opId } = req.body ?? {};
 
-    if (!opId) {
-      throw new HttpError("opId is required", 400, "INVALID_OPERATION_ID");
-    }
+    // optional idempotency
+    if (opId) {
 
-    const isNew = await idempotencyService.ensureIdempotent(
-      opId,
-      user.id,
-      workspace.id
-    );
+      const isNew =
+        await idempotencyService.ensureIdempotent(
+          opId,
+          user.id,
+          workspace.id
+        );
 
-    if (!isNew) {
-      return res.status(200).json({ status: "duplicate_ignored" });
+      if (!isNew) {
+        return res.status(200).json({
+          status: "duplicate_ignored",
+        });
+      }
     }
 
     await taskService.deleteTask({
@@ -233,7 +243,8 @@ export async function deleteTaskController(
       taskId: id,
     });
 
-    res.status(204).send();
+    return res.status(204).send();
+
   } catch (err) {
     next(err);
   }

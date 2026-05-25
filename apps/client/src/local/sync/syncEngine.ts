@@ -131,37 +131,57 @@ async function processOperation(op: any) {
   try {
 
     switch (op.type) {
+case "TASK_CREATE": {
 
-      case "TASK_CREATE": {
+  console.log(
+    "TASK_CREATE PAYLOAD:",
+    JSON.stringify(op.payload, null, 2)
+  )
 
-        const serverTask = await createTask(
-          op.workspaceSlug,
-          op.payload
-        )
+  const payload = {
+    title: op.payload.title ?? "",
+    description: op.payload.description ?? "",
+    status: op.payload.status ?? "TODO",
+    priority: op.payload.priority ?? "MEDIUM",
+    assignedTo: op.payload.assignedTo ?? undefined,
+  }
 
-        await db.tasks.put({
-          id: serverTask.id,
-          workspaceSlug: op.workspaceSlug,
-          title: serverTask.title,
-          description: serverTask.description,
-          status: serverTask.status,
-          priority: serverTask.priority,
-          createdBy: "server",
-          assignedTo: serverTask.assignedTo ?? undefined,
-          createdAt: new Date(serverTask.createdAt).getTime(),
-          updatedAt: new Date(serverTask.updatedAt).getTime(),
-          synced: true
-        })
+  const serverTask = await createTask(
+    op.workspaceSlug,
+    payload
+  )
 
-        break
-      }
+  await db.tasks.put({
+    id: serverTask.id,
+    workspaceSlug: op.workspaceSlug,
+    title: serverTask.title,
+    description: serverTask.description,
+    status: serverTask.status,
+    priority: serverTask.priority,
+    createdBy: "server",
+    assignedTo: serverTask.assignedTo ?? undefined,
+    createdAt: new Date(serverTask.createdAt).getTime(),
+    updatedAt: new Date(serverTask.updatedAt).getTime(),
+    synced: true
+  })
 
+  break
+}
       case "TASK_UPDATE": {
+
+
+        const payload = {
+    title: op.payload.title ?? "",
+    description: op.payload.description ?? "",
+    status: op.payload.status ?? "TODO",
+    priority: op.payload.priority ?? "MEDIUM",
+    assignedTo: op.payload.assignedTo ?? undefined,
+  }
 
         const serverTask = await updateTask(
           op.workspaceSlug,
           op.entityId,
-          op.payload
+          payload
         )
 
         await db.tasks.put({
