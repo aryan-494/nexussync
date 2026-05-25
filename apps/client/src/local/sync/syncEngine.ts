@@ -380,13 +380,9 @@ export async function runSyncEngine(workspaceSlug: string) {
 
     // 🔴 OFFLINE MODE
     if (!navigator.onLine) {
-      setSyncStatus("offline")
-
-      // still process retry queue
-      await processQueue()
-
-      return
-    }
+  setSyncStatus("offline")
+  return
+}
 
     // 🟡 ONLINE MODE
     setSyncStatus("syncing")
@@ -414,26 +410,62 @@ export async function runSyncEngine(workspaceSlug: string) {
 
 let syncInterval: any = null
 
-export async function startSyncEngine(workspaceSlug: string) {
+let onlineListenerAttached = false
+let onlineHandler: (() => void) | null = null
+
+export async function startSyncEngine(
+  workspaceSlug: string
+) {
 
   await db.open()
 
   announceLeader()
 
-  if (syncInterval) return // ✅ prevent duplicate intervals
+  // prevent duplicate intervals
+  if (!syncInterval) {
 
-  syncInterval = setInterval(async () => {
-    await runSyncEngine(workspaceSlug)
-  }, 5000)
+    syncInterval = setInterval(async () => {
+      await runSyncEngine(workspaceSlug)
+    }, 30000)
+  }
 
-  window.addEventListener("online", () => {
-    runSyncEngine(workspaceSlug)
-  })
+  // prevent duplicate listeners
+  if (!onlineListenerAttached) {
+
+    onlineHandler = () => {
+      console.log("🌐 Internet restored")
+
+      runSyncEngine(workspaceSlug)
+    }
+
+    window.addEventListener(
+      "online",
+      onlineHandler
+    )
+
+    onlineListenerAttached = true
+  }
 }
 
 export function stopSyncEngine() {
+
+  // clear polling interval
   if (syncInterval) {
+
     clearInterval(syncInterval)
+
     syncInterval = null
+  }
+
+  // cleanup online listener
+  if (onlineHandler) {
+
+    window.removeEventListener(
+      "online",
+      onlineHandler
+    )
+
+    onlineHandler = null
+    onlineListenerAttached = false
   }
 }
