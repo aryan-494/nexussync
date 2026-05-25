@@ -1,17 +1,26 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate
+} from "react-router-dom";
 
 import { AuthProvider } from "./contexts/AuthContext";
 import { WorkspaceProvider } from "./contexts/WorkspaceContext";
+
 import { ProtectedRoute } from "./routes/ProtectedRoute";
+
+import LandingPage from "./pages/LandingPage";
+
 import WorkspaceListPage from "./pages/WorkspaceListPage";
+
 import { TaskPage } from "./pages/TaskPage";
 
 import { Login } from "./pages/Login";
-import {Register} from "./pages/Register";
 
+import { Register } from "./pages/Register";
 
-
-import {Me} from "./pages/Me";
+import { Me } from "./pages/Me";
 
 function App() {
   return (
@@ -20,13 +29,27 @@ function App() {
         <WorkspaceProvider>
           <Routes>
 
-            {/* Default route */}
-            <Route path="/" element={<Navigate to="/workspaces" replace />} />
-            {/* Public routes */}
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
+            {/* LANDING PAGE */}
 
-            {/* Protected route */}
+            <Route
+              path="/"
+              element={<LandingPage />}
+            />
+
+            {/* PUBLIC ROUTES */}
+
+            <Route
+              path="/login"
+              element={<Login />}
+            />
+
+            <Route
+              path="/register"
+              element={<Register />}
+            />
+
+            {/* PROTECTED ROUTES */}
+
             <Route
               path="/me"
               element={
@@ -35,26 +58,36 @@ function App() {
                 </ProtectedRoute>
               }
             />
+
             <Route
-            path="/workspaces"
-            element={
+              path="/workspaces"
+              element={
                 <ProtectedRoute>
-                   <WorkspaceListPage />
+                  <WorkspaceListPage />
                 </ProtectedRoute>
               }
             />
 
             <Route
-  path="/w/:slug/tasks"
-  element={
-    <ProtectedRoute>
-      <TaskPage />
-    </ProtectedRoute>
-  }
-/>
+              path="/w/:slug/tasks"
+              element={
+                <ProtectedRoute>
+                  <TaskPage />
+                </ProtectedRoute>
+              }
+            />
 
-            {/* Fallback */}
-            <Route path="*" element={<Navigate to="/" replace />} />
+            {/* FALLBACK */}
+
+            <Route
+              path="*"
+              element={
+                <Navigate
+                  to="/"
+                  replace
+                />
+              }
+            />
 
           </Routes>
         </WorkspaceProvider>

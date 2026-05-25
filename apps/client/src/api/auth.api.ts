@@ -47,9 +47,18 @@ export function refresh() {
 /**
  * Get current authenticated user
  */
-export function getMe() {
-  return http.get<{
-    id: string;
-    email: string;
-  }>("/protected/me");
+export async function getMe() {
+  const data = await http.get<{
+    message: string
+
+    auth: {
+      email: string
+      userId: string
+    }
+  }>("/protected/me")
+
+  return {
+    id: data.auth.userId,
+    email: data.auth.email
+  }
 }

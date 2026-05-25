@@ -1,617 +1,354 @@
 import { Link } from "react-router-dom"
 import { motion } from "framer-motion"
+ 
 import { useWorkspace } from "../contexts/WorkspaceContext"
-
+import { useAuth } from "../contexts/AuthContext"
+import { LogoMark } from "../components/LogoMark"
+ 
+const ROLE_CONFIG: Record<string, { color: string; bg: string; border: string }> = {
+  OWNER:  { color: "#E4E4E7", bg: "rgba(255,255,255,0.06)", border: "rgba(255,255,255,0.1)"  },
+  ADMIN:  { color: "#A78BFA", bg: "rgba(167,139,250,0.08)", border: "rgba(167,139,250,0.18)" },
+  MEMBER: { color: "#52525B", bg: "transparent",            border: "rgba(255,255,255,0.07)" },
+}
+ 
 export default function WorkspaceListPage() {
   const { workspaces, loading } = useWorkspace()
-
+  const { user } = useAuth()
+ 
+  const username = user?.email?.split("@")[0] ?? "User"
+  const initial  = user?.email?.charAt(0)?.toUpperCase() ?? "U"
+ 
+  /* ── LOADING ── */
   if (loading) {
     return (
       <div
         style={{
           minHeight: "100vh",
-          background: "#000000",
-
+          background: "#0A0A0A",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-
-          color: "#FAFAFA",
-
-          fontFamily:
-            "Inter, ui-sans-serif, system-ui, sans-serif"
+          color: "#3F3F46",
+          fontSize: "13px",
+          fontFamily: "'Geist', 'DM Sans', ui-sans-serif, system-ui, sans-serif",
         }}
       >
-        Loading workspace...
+        Loading…
       </div>
     )
   }
-
+ 
+  /* ── PAGE ── */
   return (
     <div
       style={{
         minHeight: "100vh",
-
-        background: "#000000",
-
+        background: "#0A0A0A",
         color: "#FAFAFA",
-
-        fontFamily:
-          "Inter, ui-sans-serif, system-ui, sans-serif",
-
-        position: "relative",
-
-        overflow: "hidden"
+        fontFamily: "'Geist', 'DM Sans', ui-sans-serif, system-ui, sans-serif",
+        display: "flex",
+        flexDirection: "column",
       }}
     >
-      {/* =========================================
-          CINEMATIC BACKGROUND
-      ========================================= */}
-
-      <div
+      {/* ════════════════════════════════
+          TOP NAV
+      ════════════════════════════════ */}
+      <header
         style={{
-          position: "fixed",
-          inset: 0,
-
-          zIndex: 0,
-
-          overflow: "hidden",
-
-          pointerEvents: "none",
-
-          opacity: 0.18
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "18px 40px",
+          borderBottom: "1px solid rgba(255,255,255,0.06)",
+          position: "sticky",
+          top: 0,
+          zIndex: 10,
+          background: "#0A0A0A",
         }}
       >
-        {/* Orbit 1 */}
-        <motion.div
-          animate={{
-            rotate: 360
-          }}
-          transition={{
-            duration: 42,
-            repeat: Infinity,
-            ease: "linear"
-          }}
-          style={{
-            position: "absolute",
-
-            top: "8%",
-            left: "16%",
-
-            width: 520,
-            height: 520,
-
-            borderRadius: "50%",
-
-            border:
-              "1px dashed rgba(255,255,255,0.12)"
-          }}
-        >
+        {/* Wordmark */}
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           <div
             style={{
-              position: "absolute",
-
-              top: -4,
-              left: "50%",
-
-              width: 8,
-              height: 8,
-
-              borderRadius: "50%",
-
-              background: "#FFFFFF",
-
-              boxShadow:
-                "0 0 12px rgba(255,255,255,0.9)"
-            }}
-          />
-        </motion.div>
-
-        {/* Orbit 2 */}
-        <motion.div
-          animate={{
-            rotate: -360
-          }}
-          transition={{
-            duration: 58,
-            repeat: Infinity,
-            ease: "linear"
-          }}
-          style={{
-            position: "absolute",
-
-            bottom: "-8%",
-            left: "4%",
-
-            width: 760,
-            height: 420,
-
-            borderRadius: "50%",
-
-            border:
-              "1px dashed rgba(255,255,255,0.08)",
-
-            transform: "rotate(22deg)"
-          }}
-        >
-          <div
-            style={{
-              position: "absolute",
-
-              top: "50%",
-              right: -4,
-
-              width: 7,
-              height: 7,
-
-              borderRadius: "50%",
-
-              background: "#FFFFFF",
-
-              boxShadow:
-                "0 0 10px rgba(255,255,255,0.8)"
-            }}
-          />
-        </motion.div>
-
-        {/* Orbit 3 */}
-        <motion.div
-          animate={{
-            rotate: 360
-          }}
-          transition={{
-            duration: 76,
-            repeat: Infinity,
-            ease: "linear"
-          }}
-          style={{
-            position: "absolute",
-
-            top: "10%",
-            right: "-10%",
-
-            width: 640,
-            height: 400,
-
-            borderRadius: "50%",
-
-            border:
-              "1px dashed rgba(255,255,255,0.08)",
-
-            transform: "rotate(-18deg)"
-          }}
-        >
-          <div
-            style={{
-              position: "absolute",
-
-              bottom: 20,
-              left: "14%",
-
-              width: 8,
-              height: 8,
-
-              borderRadius: "50%",
-
-              background: "#FFFFFF",
-
-              boxShadow:
-                "0 0 10px rgba(255,255,255,0.9)"
-            }}
-          />
-        </motion.div>
-
-        {/* Floating Particles */}
-        {[...Array(24)].map((_, i) => (
-          <motion.div
-            key={i}
-            animate={{
-              y: [0, -30, 0],
-              opacity: [0.15, 0.45, 0.15]
-            }}
-            transition={{
-              duration: 6 + i,
-              repeat: Infinity,
-              ease: "easeInOut"
-            }}
-            style={{
-              position: "absolute",
-
-              top: `${Math.random() * 100}%`,
-              left: `${Math.random() * 100}%`,
-
-              width: Math.random() * 3 + 1,
-              height: Math.random() * 3 + 1,
-
-              borderRadius: "50%",
-
-              background: "rgba(255,255,255,0.9)",
-
-              boxShadow:
-                "0 0 10px rgba(255,255,255,0.5)"
-            }}
-          />
-        ))}
-
-        {/* Center Glow */}
-        <div
-          style={{
-            position: "absolute",
-
-            top: "20%",
-            left: "50%",
-
-            transform: "translateX(-50%)",
-
-            width: 500,
-            height: 500,
-
-            borderRadius: "50%",
-
-            background:
-              "radial-gradient(circle, rgba(255,255,255,0.04), transparent 70%)",
-
-            filter: "blur(120px)"
-          }}
-        />
-      </div>
-
-      {/* =========================================
-          MAIN CONTENT
-      ========================================= */}
-
-      <div
-        style={{
-          position: "relative",
-          zIndex: 2
-        }}
-      >
-        {/* TOP SECTION */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          style={{
-            padding: "34px 40px 10px"
-          }}
-        >
-          <p
-            style={{
-              color: "#71717A",
-
-              fontSize: "11px",
-
-              letterSpacing: "1.8px",
-
-              textTransform: "uppercase",
-
-              marginBottom: "10px"
-            }}
-          >
-            Workspace
-          </p>
-
-          <h1
-            style={{
-              margin: 0,
-
-              fontSize: "42px",
-
-              fontWeight: 750,
-
-              letterSpacing: "-2px",
-
-              marginBottom: "18px"
-            }}
-          >
-            Welcome back
-          </h1>
-
-          <p
-            style={{
-              color: "#71717A",
-
-              fontSize: "16px",
-
-              lineHeight: 1.9,
-
-              maxWidth: "720px"
-            }}
-          >
-            Continue building projects, managing tasks,
-            and collaborating with your team in beautifully
-            connected workspaces.
-          </p>
-        </motion.div>
-
-        {/* WORKSPACE SECTION */}
-        <div
-          style={{
-            padding: "30px 40px 50px"
-          }}
-        >
-          {/* Section Header */}
-          <div
-            style={{
+              width: 28,
+              height: 28,
+              borderRadius: "8px",
+              background: "#FAFAFA",
               display: "flex",
-
-              justifyContent: "space-between",
-
               alignItems: "center",
-
-              marginBottom: "22px"
+              justifyContent: "center",
+              flexShrink: 0,
             }}
           >
-            <div>
-              <h2
-                style={{
-                  margin: 0,
-
-                  fontSize: "18px",
-
-                  fontWeight: 700,
-
-                  letterSpacing: "-0.5px"
-                }}
-              >
-                Your Workspaces
-              </h2>
-
-              <p
-                style={{
-                  marginTop: "6px",
-
-                  color: "#71717A",
-
-                  fontSize: "13px"
-                }}
-              >
-                Open and continue where you left off.
-              </p>
-            </div>
-
+            <LogoMark/>
+          </div>
+          <span
+            style={{
+              fontSize: "14px",
+              fontWeight: 600,
+              color: "#E4E4E7",
+              letterSpacing: "-0.2px",
+            }}
+          >
+            Workspaces
+          </span>
+        </div>
+ 
+        {/* Profile pill */}
+        <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}>
+          <Link
+            to="/me"
+            style={{
+              textDecoration: "none",
+              display: "flex",
+              alignItems: "center",
+              gap: "10px",
+              padding: "7px 12px 7px 7px",
+              borderRadius: "999px",
+              background: "rgba(255,255,255,0.03)",
+              border: "1px solid rgba(255,255,255,0.07)",
+            }}
+          >
             <div
               style={{
-                padding: "10px 14px",
-
-                borderRadius: "999px",
-
-                background:
-                  "rgba(255,255,255,0.03)",
-
-                border:
-                  "1px solid rgba(255,255,255,0.05)",
-
-                color: "#D4D4D8",
-
+                width: 28,
+                height: 28,
+                borderRadius: "50%",
+                background: "rgba(255,255,255,0.07)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
                 fontSize: "12px",
-
-                fontWeight: 600
+                fontWeight: 700,
+                color: "#E4E4E7",
+                flexShrink: 0,
               }}
             >
-              {workspaces.length} Active
+              {initial}
             </div>
-          </div>
-
-          {/* Workspace Grid */}
-          <div
+            <span style={{ fontSize: "13px", color: "#A1A1AA", fontWeight: 500 }}>
+              {username}
+            </span>
+            <span style={{ fontSize: "12px", color: "#3F3F46" }}>↗</span>
+          </Link>
+        </motion.div>
+      </header>
+ 
+      {/* ════════════════════════════════
+          BODY
+      ════════════════════════════════ */}
+      <main style={{ flex: 1, padding: "52px 40px 80px", maxWidth: "960px" }}>
+ 
+        {/* ── HEADING ── */}
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28 }}
+          style={{ marginBottom: "48px" }}
+        >
+          <p
             style={{
-              display: "grid",
-
-              gridTemplateColumns:
-                "repeat(auto-fill, minmax(340px, 1fr))",
-
-              gap: "20px"
+              margin: "0 0 10px",
+              fontSize: "11px",
+              letterSpacing: "1.6px",
+              textTransform: "uppercase",
+              color: "#3F3F46",
+              fontWeight: 600,
             }}
           >
-            {workspaces.map((workspace, index) => (
-              <motion.div
-                key={workspace.id}
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  duration: 0.35,
-                  delay: index * 0.05
-                }}
-                whileHover={{
-                  y: -4
-                }}
-                style={{
-                  position: "relative",
-
-                  overflow: "hidden",
-
-                  borderRadius: "22px",
-
-                  padding: "24px",
-
-                  background:
-                    "rgba(13,13,13,0.72)",
-
-                  border:
-                    "1px solid rgba(255,255,255,0.05)",
-
-                  backdropFilter: "blur(14px)"
-                }}
-              >
-                {/* Soft Glow */}
-                <div
-                  style={{
-                    position: "absolute",
-
-                    top: -40,
-                    right: -40,
-
-                    width: 120,
-                    height: 120,
-
-                    borderRadius: "50%",
-
-                    background:
-                      "rgba(255,255,255,0.03)",
-
-                    filter: "blur(60px)"
-                  }}
-                />
-
-                {/* Top */}
-                <div
-                  style={{
-                    display: "flex",
-
-                    justifyContent: "space-between",
-
-                    alignItems: "flex-start",
-
-                    marginBottom: "20px",
-
-                    gap: "12px"
-                  }}
-                >
-                  <div>
-                    <p
-                      style={{
-                        color: "#71717A",
-
-                        fontSize: "11px",
-
-                        letterSpacing: "1.4px",
-
-                        textTransform: "uppercase",
-
-                        marginBottom: "10px"
-                      }}
-                    >
-                      Active Workspace
-                    </p>
-
-                    <Link
-                      to={`/w/${workspace.slug}/tasks`}
-                      style={{
-                        textDecoration: "none",
-
-                        color: "#FFFFFF",
-
-                        fontSize: "28px",
-
-                        fontWeight: 700,
-
-                        letterSpacing: "-1px",
-
-                        lineHeight: 1
-                      }}
-                    >
-                      {workspace.name}
-                    </Link>
-                  </div>
-
-                  <div
-                    style={{
-                      padding: "8px 12px",
-
-                      borderRadius: "999px",
-
-                      background:
-                        "rgba(255,255,255,0.04)",
-
-                      color: "#D4D4D8",
-
-                      fontSize: "11px",
-
-                      fontWeight: 700,
-
-                      letterSpacing: "0.8px",
-
-                      flexShrink: 0
-                    }}
-                  >
-                    {workspace.role}
-                  </div>
-                </div>
-
-                {/* Divider */}
-                <div
-                  style={{
-                    width: "100%",
-                    height: 1,
-
-                    background:
-                      "rgba(255,255,255,0.06)",
-
-                    marginBottom: "18px"
-                  }}
-                />
-
-                {/* Bottom */}
-                <div
-                  style={{
-                    display: "flex",
-
-                    justifyContent: "space-between",
-
-                    alignItems: "center"
-                  }}
-                >
-                  <p
-                    style={{
-                      margin: 0,
-
-                      color: "#71717A",
-
-                      fontSize: "13px",
-
-                      lineHeight: 1.7,
-
-                      maxWidth: "220px"
-                    }}
-                  >
-                    Continue collaborating with your team
-                    in real-time.
-                  </p>
-
-                 <motion.div
-  whileHover={{
-    x: 4
-  }}
->
-  <Link
-    to={`/w/${workspace.slug}/tasks`}
-    style={{
-      width: 42,
-      height: 42,
-
-      borderRadius: "50%",
-
-      display: "flex",
-
-      alignItems: "center",
-
-      justifyContent: "center",
-
-      background:
-        "rgba(255,255,255,0.04)",
-
-      border:
-        "1px solid rgba(255,255,255,0.05)",
-
-      color: "#FFFFFF",
-
-      fontSize: "18px",
-
-      fontWeight: 600,
-
-      textDecoration: "none"
-    }}
-  >
-    →
-  </Link>
-</motion.div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
+            Dashboard
+          </p>
+ 
+          <h1
+            style={{
+              margin: "0 0 12px",
+              fontSize: "32px",
+              fontWeight: 700,
+              letterSpacing: "-1px",
+              color: "#FAFAFA",
+            }}
+          >
+            Welcome back, {username}
+          </h1>
+ 
+          <p style={{ margin: 0, fontSize: "14px", color: "#52525B", lineHeight: 1.6 }}>
+            Pick up where you left off or start something new.
+          </p>
+        </motion.div>
+ 
+        {/* ── SECTION HEADER ── */}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginBottom: "20px",
+          }}
+        >
+          <h2
+            style={{
+              margin: 0,
+              fontSize: "13px",
+              fontWeight: 600,
+              color: "#71717A",
+              letterSpacing: "0.02em",
+            }}
+          >
+            Your workspaces
+          </h2>
+ 
+          <span
+            style={{
+              padding: "3px 10px",
+              borderRadius: "999px",
+              background: "rgba(255,255,255,0.04)",
+              border: "1px solid rgba(255,255,255,0.07)",
+              color: "#52525B",
+              fontSize: "12px",
+              fontWeight: 600,
+            }}
+          >
+            {workspaces.length}
+          </span>
         </div>
-      </div>
+ 
+        {/* ── WORKSPACE LIST ── */}
+        {workspaces.length === 0 ? (
+          <div
+            style={{
+              padding: "60px 0",
+              textAlign: "center",
+              color: "#3F3F46",
+              fontSize: "13px",
+              border: "1px dashed rgba(255,255,255,0.06)",
+              borderRadius: "14px",
+            }}
+          >
+            No workspaces yet.
+          </div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+            {workspaces.map((workspace, index) => {
+              const role = ROLE_CONFIG[workspace.role] ?? ROLE_CONFIG["MEMBER"]
+ 
+              return (
+                <motion.div
+                  key={workspace.id}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.24, delay: index * 0.04 }}
+                  whileHover={{ backgroundColor: "rgba(255,255,255,0.025)" }}
+                  style={{
+                    borderRadius: "12px",
+                    background: "rgba(255,255,255,0.015)",
+                    border: "1px solid rgba(255,255,255,0.055)",
+                    overflow: "hidden",
+                    transition: "background 0.15s",
+                  }}
+                >
+                  <Link
+                    to={`/w/${workspace.slug}/tasks`}
+                    style={{ textDecoration: "none", display: "block", padding: "18px 20px" }}
+                  >
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "1fr auto",
+                        alignItems: "center",
+                        gap: "16px",
+                      }}
+                    >
+                      {/* Left */}
+                      <div style={{ minWidth: 0 }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "10px",
+                            marginBottom: "6px",
+                          }}
+                        >
+                          {/* Workspace initial avatar */}
+                          <div
+                            style={{
+                              width: 32,
+                              height: 32,
+                              borderRadius: "8px",
+                              background: "rgba(255,255,255,0.05)",
+                              border: "1px solid rgba(255,255,255,0.08)",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              fontSize: "13px",
+                              fontWeight: 700,
+                              color: "#A1A1AA",
+                              flexShrink: 0,
+                            }}
+                          >
+                            {workspace.name.charAt(0).toUpperCase()}
+                          </div>
+ 
+                          <p
+                            style={{
+                              margin: 0,
+                              fontSize: "14.5px",
+                              fontWeight: 600,
+                              color: "#E4E4E7",
+                              letterSpacing: "-0.2px",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {workspace.name}
+                          </p>
+                        </div>
+ 
+                        <p
+                          style={{
+                            margin: "0 0 0 42px",
+                            fontSize: "12.5px",
+                            color: "#3F3F46",
+                          }}
+                        >
+                          /{workspace.slug}
+                        </p>
+                      </div>
+ 
+                      {/* Right */}
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "10px",
+                          flexShrink: 0,
+                        }}
+                      >
+                        <span
+                          style={{
+                            padding: "4px 10px",
+                            borderRadius: "6px",
+                            background: role.bg,
+                            border: `1px solid ${role.border}`,
+                            color: role.color,
+                            fontSize: "11px",
+                            fontWeight: 600,
+                            letterSpacing: "0.3px",
+                          }}
+                        >
+                          {workspace.role}
+                        </span>
+ 
+                        <span style={{ color: "#27272A", fontSize: "16px" }}>→</span>
+                      </div>
+                    </div>
+                  </Link>
+                </motion.div>
+              )
+            })}
+          </div>
+        )}
+      </main>
     </div>
   )
 }
