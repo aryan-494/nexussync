@@ -19,6 +19,11 @@ import { useAuth } from "./AuthContext"
 
 import type { AppError } from "../api/http"
 
+import {
+  startSyncEngine,
+  stopSyncEngine
+} from "../local/sync/syncEngine"
+
 type WorkspaceContextType = {
   workspaces: Workspace[]
 
@@ -134,6 +139,36 @@ export function WorkspaceProvider({
       location.pathname,
       getWorkspaceBySlug
     ])
+
+  /* =================================
+      SYNC ENGINE LIFECYCLE
+  ================================= */
+
+  useEffect(() => {
+    if (!isAuthenticated) return
+
+    if (!activeWorkspace?.slug) return
+
+    console.log(
+      "Starting sync engine for workspace:",
+      activeWorkspace.slug
+    )
+
+    startSyncEngine(
+      activeWorkspace.slug
+    )
+
+    return () => {
+      console.log(
+        "Stopping sync engine"
+      )
+
+      stopSyncEngine()
+    }
+  }, [
+    isAuthenticated,
+    activeWorkspace?.slug
+  ])
 
   /* =================================
       DERIVED STATE
